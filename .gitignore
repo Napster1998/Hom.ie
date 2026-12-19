@@ -1,0 +1,15 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local data and build output
+*.sqlite3
+DJango/Homie/staticfiles/
+
+# Secrets
+.env
