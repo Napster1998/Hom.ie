@@ -5,13 +5,13 @@ from django.db import models
 class listingRaw(models.Model):
     listing_name = models.CharField(max_length=30,default="")
     listing_contact = models.CharField(max_length=20,default="")
-    listing_email = models.CharField(max_length=30,default="")
+    listing_email = models.EmailField(max_length=254,default="")
     listing_eir = models.CharField(max_length=30,default="")
     listing_latitude = models.CharField(max_length=20,default="")
     listing_longitude = models.CharField(max_length=20,default="")
     listing_available_from = models.DateField(auto_now=False)
     listing_available_to = models.DateField(auto_now=False)
-    listing_address = models.CharField(max_length=50,default="")
+    listing_address = models.CharField(max_length=200,default="")
     listing_rent = models.IntegerField(default=0)
     listing_deposite = models.IntegerField(default=0)
     listing_is_bill_included = models.BooleanField(null = True , default= False)
@@ -37,10 +37,9 @@ class listingRaw(models.Model):
 
 class loginDetails(models.Model):
     agent_id = models.CharField(max_length=50, default="")
-    password = models.CharField(max_length=50, default="")
     agent_name = models.CharField(max_length=30,default="")
     agent_contact = models.CharField(max_length=20,default="")
-    agent_email = models.CharField(max_length=30,default="")
+    agent_email = models.EmailField(max_length=254,default="")
 
 
 class listing(models.Model):
@@ -48,7 +47,7 @@ class listing(models.Model):
     property_id = models.CharField(max_length=50, default="")
     eir_code = models.CharField(max_length=30,default="")
     rent = models.IntegerField(default=0)
-    address = models.CharField(max_length=50,default="")
+    address = models.CharField(max_length=200,default="")
     no_of_bedroom = models.IntegerField(default=0)
 
 
@@ -111,14 +110,5 @@ class aminitiesInfo(models.Model):
 
 class extraInfo(models.Model):
     property_info_id = models.CharField(max_length=50, default="")
-    address = models.CharField(max_length=50,default="")
+    address = models.CharField(max_length=200,default="")
     additional_info = models.CharField(max_length=300, default="")
-
-    
-
-
-
-
-
-
-

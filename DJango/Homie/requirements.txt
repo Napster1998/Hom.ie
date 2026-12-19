@@ -1,0 +1,5 @@
+django>=4.2,<5.0
+requests>=2.31
+whitenoise>=6.6
+# Only needed when HOMIE_DB=postgres:
+# psycopg2-binary>=2.9

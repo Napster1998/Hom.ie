@@ -60,7 +60,7 @@ Link: https://github.com/Napster1998/Hom.ie
 
 PostgreSQL:
 	
-	PostgreSQL was used as a database due to the further possible expandability of the data. SQL Queries are also possible to be written as Python and hence SQL DB was used as it’s powerful and can handle huge amount of data which futureproofs the tool. The credentials for the DB were provided in the settings.py file. 
+	PostgreSQL was used as a database due to the further possible expandability of the data. SQL Queries are also possible to be written as Python and hence SQL DB was used as it’s powerful and can handle huge amount of data which futureproofs the tool. The credentials for the DB are read from environment variables (see Setup). 
 
 
 
@@ -104,16 +104,31 @@ Presentation Preparation
 
 Setup:
 
-Download ZIP and extract on Desktop.
-Download PostgreSQL from the following Link depending on your OS :  https://www.postgresql.org/download/
-Run PostGreSQL service
-With the PostgreSQL running, open the project in VS Code and set a password and database table name and make sure to change it in settings.py on the downloaded code.
-Open terminal in VS Code and go to path Desktop/Hom.ie/Hom.ie/DJango
-type command 'source env/bin/activate'
-This will activate the virtual Enviornment.
-Now change directory to path Desktop/Hom.ie/Hom.ie/DJango/Homie
-Here, type the command python3 manage.py runserver
-This should launch the server and now you can go to http://127.0.0.1:8000/homePage/
+Requires Python 3.10+.
+
+    cd DJango/Homie
+    python -m venv .venv
+    .venv\Scripts\activate          (Windows)   or   source .venv/bin/activate   (macOS/Linux)
+    pip install -r requirements.txt
+    python manage.py migrate
+    python manage.py runserver
+
+Then open http://127.0.0.1:8000/ (it redirects to /homePage/). Run the tests with: python manage.py test Homie
+
+By default the app runs in debug mode on a local SQLite database and geocodes Eircodes with OpenStreetMap.
+Configuration is read from environment variables:
+
+    DJANGO_DEBUG                 1 (default) for local development, 0 in production
+    DJANGO_SECRET_KEY            required when DJANGO_DEBUG=0
+    DJANGO_ALLOWED_HOSTS         comma-separated, default localhost,127.0.0.1
+    DJANGO_CSRF_TRUSTED_ORIGINS  comma-separated https origins, needed in production
+    HOMIE_DB                     set to postgres to use PostgreSQL (also install psycopg2-binary)
+    HOMIE_DB_NAME / HOMIE_DB_USER / HOMIE_DB_PASSWORD / HOMIE_DB_HOST / HOMIE_DB_PORT
+    GOOGLE_MAPS_API_KEY          optional; uses Google geocoding instead of OpenStreetMap
+    HOMIE_ADMIN_PATH             URL path for the Django admin (on by default only in debug)
+    HOMIE_LISTINGS_PER_IP_PER_HOUR  default 5
+
+Never commit keys or passwords: set them as environment variables (or App Service application settings).
 
 
 Conclusion:

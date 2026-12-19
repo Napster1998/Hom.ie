@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/4.1/ref/settings/
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = os.path.join(BASE_DIR,"TEMPLATE")
@@ -21,12 +23,17 @@ TEMPLATES_DIR = os.path.join(BASE_DIR,"TEMPLATE")
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-u07#v@_=at7o_lyq-6e05ac2n%09&14n4axs^k#)^abe(t(+bk'
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Debug is on by default for local development; set DJANGO_DEBUG=0 in production.
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = ['*']
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set the DJANGO_SECRET_KEY environment variable when DJANGO_DEBUG=0.')
+    SECRET_KEY = 'django-insecure-local-dev-only'
+
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 
 # Application definition
@@ -43,6 +50,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -75,16 +83,25 @@ WSGI_APPLICATION = 'Homie.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'NAME': 'homieDev', 
-        'USER': 'postgres',
-        'PASSWORD': 'napster',
-        'HOST': '127.0.0.1', 
-        'PORT': '5432',
+# Local default is SQLite; set HOMIE_DB=postgres (plus the HOMIE_DB_* vars) to use PostgreSQL.
+if os.environ.get('HOMIE_DB') == 'postgres':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('HOMIE_DB_NAME', 'homieDev'),
+            'USER': os.environ.get('HOMIE_DB_USER', 'postgres'),
+            'PASSWORD': os.environ.get('HOMIE_DB_PASSWORD', ''),
+            'HOST': os.environ.get('HOMIE_DB_HOST', '127.0.0.1'),
+            'PORT': os.environ.get('HOMIE_DB_PORT', '5432'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -123,12 +140,27 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
-# SITE_ROOT = os.path.dirname(os.path.realpath(__file__))
-# STATICFILES_DIRS = (
-#   os.path.join(SITE_ROOT, 'static/'),
-# )
+
+# Production hardening: only applied when DEBUG is off, so local http://127.0.0.1 keeps working.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', '1') == '1'
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o]
+
+# How many listings one IP address may create per hour.
+LISTINGS_PER_IP_PER_HOUR = int(os.environ.get('HOMIE_LISTINGS_PER_IP_PER_HOUR', '5'))
+
+# The admin site is only exposed when an admin path is configured (e.g. HOMIE_ADMIN_PATH=manage-8f2c/).
+ADMIN_PATH = os.environ.get('HOMIE_ADMIN_PATH', 'admin/' if DEBUG else '')
 
 
 # Default primary key field type
